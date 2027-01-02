@@ -14,7 +14,8 @@ Written against `8dac79a`.
 - **Press:** the owner choosing a mod's button or dialog option, such as
   **Allow** on a block.
 - **Policy commands:** the planned `allow`, `deny` and related commands, and the
-  files they write. They are specified in an open pull request and not built.
+  files they write. They are specified in
+  [#225](https://github.com/glance-labs/glance-guard/pull/225) and not built.
 
 ## The problem
 
@@ -55,8 +56,8 @@ hands the CLI the secret half on stdin.
    `crypto.getRandomValues`.
 2. It writes an empty file named after the token's SHA-256 hash into a folder of
    the guard's state directory.
-3. It runs the grant with `$.process.run`, passes `$.process.hookEnv()` so the
-   session variables are set, and writes the token to stdin.
+3. It runs the grant with `$.process.run`, passes `$.process.hookEnv()` so Claude
+   Code's session variables are set, and writes the token to stdin.
 4. The CLI hashes what it read, finds the file, deletes it, and checks that it
    is a few seconds old at most. It then runs the grant as if it were typed.
 
@@ -76,23 +77,24 @@ does today.
 | Not a terminal, with no token or a bad one | Set | Refused, as today |
 | Not a terminal | None | Refused, as today |
 
-The session variables only say to look for a token, and the token decides. A bad
-token never falls back to another route. The agent's own shell calls carry the
-session variables, so they land on a refused row.
+Claude Code's session variables only say to look for a token, and the token
+decides. A bad token never falls back to another route. The agent's own shell
+calls carry the session variables, so they land on a refused row. Other
+harnesses are an open question below.
 
 ### What stops the agent
 
 - **Making a token file:** D2 denies the agent's writes to the guard's state
   directory when the call spells out the path. It misses a path that an
-  interpreter builds at run time (FR-12 in `docs/SPEC.md`), so an agent could
-  make a token file that way.
+  interpreter builds at run time, among other gaps that FR-12 in
+  `docs/SPEC.md` lists, so an agent could make a token file that way.
 - **Reusing a token:** the CLI deletes the file on first use.
 - **Reading a token from a file name:** the name is a hash of 128 random bits
   or more.
 
 The token adds no protection beyond D2's guard on the state directory. It
-doesn't take any away either: an agent that writes there can already write the
-policy files directly, which sit in the same directory.
+doesn't take any away either: an agent that writes there can already write
+today's grant files directly, which sit in the same directory.
 
 ## Open questions
 
