@@ -288,14 +288,14 @@ Where the guard falls short of a requirement.
   name a drive in their own way, so D2 does not match what they delete or write.
   PowerShell's code is not read either, and such a call asks. D2 also does not
   match a drive path that has a glob in a folder name against the guard's state
-  directory, or a file named with an alternate data stream. Nor does it follow a
-  file descriptor that `exec` opened on a folder, or a `cd` to a host's share.
-  Claude Code runs commands on Windows in Git Bash, where `/c` is the `C:` drive
-  and `/usr` and `/tmp` are folders of Git's own. D2 misses a path that climbs out
-  of one of those into a drive, as in `cd /usr && rm -rf ../c/Users/me/.glance`.
-- **FR-12:** D2 reads a function's body where it is defined. It misses a `cd`
-  there that moves the commands after the call, as in `f() { cd ..; }; f; rm -rf x`,
-  and a `cd` before the call that moves the body, as in `f() { rm -rf x; }; cd .. && f`.
+  directory, or a file named with an alternate data stream.
+- **FR-12:** on Windows, the guard reads a shell command as Git Bash runs it. Git
+  Bash lays a Unix tree over the drives and network shares, and D2 does not follow
+  every way that tree can name a path. A delete named one of those ways can reach
+  the guard's state directory and switch the guard off. Bash on other systems has
+  no such layer.
+- **FR-12:** D2 does not follow a `cd` across a function call, into the body or
+  out of it, so it can match a delete or a write against the wrong folder.
 - **FR-6:** a command name the walk cannot read runs unasked wherever the walk
   still trusts a value. A parameter expansion it does not resolve, such as `${x#q}`
   or `${x:-rm}`, is left as written while the value it reads is known. An assignment
