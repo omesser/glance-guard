@@ -65,7 +65,7 @@ already known are in [Known gaps](#known-gaps).
 - **FR-6, self-modification:** The agent may not change the control surface,
   switch the guard off or grant itself an exemption. The guard denies or asks,
   depending on the target, unless a rule allows that path (FR-20) or the judge
-  clears it.
+  clears it. A change to the guard's own files is always denied (FR-21).
 - **FR-7, secret egress:** The guard denies a call that sends a candidate
   secret, unless it can read the host and the host is allowed. It denies a call
   that sends a credential file, or a folder such as `~/.ssh`, and asks instead if
@@ -253,7 +253,8 @@ the policy works this way.
 - **FR-27, a broken rules file:** While either scope's rules file cannot be read, the
   guard says so, and:
   - nothing counts as allowed, built-in entries included
-  - locked entries still apply
+  - locked entries still apply, and sending a credential file is denied, because no
+    host counts as allowed
   - the denies and `strict` in the broken file do not apply, until it is fixed
   - commands that change the policy refuse, so that they don't overwrite the file
 - **FR-28, what the detectors do with the policy:** They never see a call that the
