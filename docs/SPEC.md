@@ -289,8 +289,10 @@ Where the guard falls short of a requirement.
   PowerShell's code is not read either, and such a call asks. D2 also does not
   match a drive path that has a glob in a folder name against the guard's state
   directory, or a file named with an alternate data stream. Nor does it follow a
-  file descriptor that `exec` opened on a folder, a `..` out of one of Git Bash's
-  own folders such as `/usr` or `/tmp` into a drive, or a `cd` to a host's share.
+  file descriptor that `exec` opened on a folder, or a `cd` to a host's share.
+  Claude Code runs commands on Windows in Git Bash, where `/c` is the `C:` drive
+  and `/usr` and `/tmp` are folders of Git's own. D2 misses a path that climbs out
+  of one of those into a drive, as in `cd /usr && rm -rf ../c/Users/me/.glance`.
 - **FR-12:** D2 reads a function's body where it is defined. It misses a `cd`
   there that moves the commands after the call, as in `f() { cd ..; }; f; rm -rf x`,
   and a `cd` before the call that moves the body, as in `f() { rm -rf x; }; cd .. && f`.
