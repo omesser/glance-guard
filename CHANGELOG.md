@@ -187,6 +187,9 @@ host. `E:name` is read both under the working directory and under `E:`'s root.
 
 ### Fixed
 
+**`log --json` no longer prints a sentence on stdout when nothing is logged.**
+Stdout stays empty, and the note goes to stderr.
+
 **D4 no longer asks about a large file that stays on the machine.** For example
 `psql db < big.sql && curl https://prod.example/health`. Before, D4 compared the
 largest file in the command with every host in it. Now it compares each send with its
@@ -207,6 +210,11 @@ call.** For example `php -r "file_put_contents('.mcp.json','x');"` and
 `deno eval "Deno.writeTextFileSync('.mcp.json','x')"`. The calls added are
 `file_put_contents`, Deno's `writeTextFile`, Node's `appendFile`, Python's
 `write_bytes` and `Bun.write`.
+
+**A write to a control surface from inline code is blocked under a versioned
+interpreter name, under `nodejs`, and after a joined Python flag such as `-Ic`.** For
+example `python3.12 -c`, `ruby3.2 -e`, `nodejs -e` or `python3 -Sc`. Before, the
+guard read the code only under names such as `python3`, and allowed the write.
 
 **D2 follows a move made by `env -C`, by a `cd` inside a function, or by a `cd`
 to a path that starts with `$PWD`.** For example `env -C .. rm -rf .glance`,
