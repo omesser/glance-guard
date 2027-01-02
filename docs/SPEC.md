@@ -68,10 +68,10 @@ already known are in [Known gaps](#known-gaps).
   clears it.
 - **FR-7, secret egress:** The guard denies a call that sends a candidate
   secret, unless it can read the host and the host is allowed. It denies a call
-  that sends a credential file, or a folder such as `~/.ssh`, to any host
-  (FR-21). It also denies a folder that contains one of these, when `scp -r`,
-  `rsync`, or `tar` sends it. It matches the secret as plain text, base64, hex,
-  and URL-encoded. It checks an MCP call when the arguments contain a URL. If
+  that sends a credential file, or a folder such as `~/.ssh`, and asks instead if
+  every host it goes to is allowed (FR-21). The same goes for a folder that contains
+  one of these, when `scp -r`, `rsync`, or `tar` sends it. It matches the secret as
+  plain text, base64, hex, and URL-encoded. It checks an MCP call when the arguments contain a URL. If
   the guard cannot tell whether the command reaches the network, it asks
   ([ADR-0019](adr/0019-an-uncertain-channel-asks.md)).
 - **FR-8, intent mismatch:** With a model key configured, a consequential call
@@ -120,7 +120,7 @@ the policy works this way.
 
   | Resource type | A resource is | Allowed means | Denied means |
   |---|---|---|---|
-  | `host` | a host and its subdomains | the agent may send it anything, secrets included, except a credential file | no call may name it, to download or to send |
+  | `host` | a host and its subdomains | the agent may send it anything, secrets included. Sending it a credential file still asks | no call may name it, to download or to send |
   | `path` | a file, a folder with everything in it, or a glob | it stays open to the agent when `strict` is on | no call may name it, not even to read. With `--write`, the agent may only read it, and not create, change or delete it |
   | `protected-path` | a file of the control surface, or a folder of it with everything in it, such as one skill | the agent may change, delete or move it | the agent may not |
   | `credential-path` | a file, a folder with everything in it, or a glob | never allowed | it is never sent, not even to an allowed host |
@@ -141,15 +141,18 @@ the policy works this way.
   - **Allowed:** well-known hosts, the hosts of a project's git remotes, this machine
     (`localhost`) and the packages the project already has. The owner can take each
     one off or deny it.
-  - **Locked:** a deny that no command and no setting can lift. Locked is a mark on an
-    entry, not a resource type. Two types have locked entries:
-    - `protected-path`: the guard's program, its state and the file that holds its
-      hook. Deleting or moving a folder that holds one of them is denied too.
-    - `credential-path`: the credential files the guard knows, such as `.env` and
-      those in `~/.ssh`. Files with no secret in them are not locked, such as a
-      public key, `known_hosts` or a template like `.env.example`. Sending a
-      credential file means uploading what is in it. Saving a download to it, or
-      logging in with it, is not sending.
+  - **Locked:** a deny that no command and no setting can lift, whether `strict` is on
+    or off. The locked entries are the `protected-path` entries for the guard's
+    program, its state and the file that holds its hook. A change to one is denied,
+    not asked about. So is deleting or moving a folder that holds one.
+  - **Always checked:** the credential files the guard knows, such as `.env` and those
+    in `~/.ssh`. Sending one is denied, or asks if every host it goes to is allowed.
+    No command turns this check off. `deny credential-path` makes it a deny for every
+    host.
+    - Files with no secret in them are not on the list, such as a public key,
+      `known_hosts` or a template like `.env.example`.
+    - Sending a credential file means uploading what is in it. Saving a download to
+      it, or logging in with it, is not sending.
 - **FR-22, which rule decides:** For each resource in a call, the first line that
   fits decides:
   1. A rule or a locked entry denies what the call does to it: the call is denied.
@@ -158,7 +161,7 @@ the policy works this way.
   3. `strict` is on for its type: the call is denied.
   4. None of these: the detectors decide (FR-28).
 
-  A deny counts only for what it denies. The lock on sending `.env` does not stop
+  A deny counts only for what it denies. `deny credential-path .env` does not stop
   `cat .env`, and `deny path X --write` does not stop a read of `X`. Otherwise a deny
   always wins, whatever the order of the rules or how specific they are: while
   `~/code` is denied, no rule opens `~/code/app`. One denied resource denies the whole
@@ -210,7 +213,8 @@ the policy works this way.
     Every command here but `policy` refuses inside an agent session and needs a
     terminal. D2 also denies a shell command that names all three: the guard, a
     resource type and a command that changes the policy.
-  - **`policy`** shows built-in entries beside the owner's, and marks the locked ones.
+  - **`policy`** shows built-in entries beside the owner's, and marks the ones
+    that are locked or always checked.
   - **`allow` and `deny`** replace each other for the same resource in the same scope.
     A rule with `--write` and one without are two rules.
   - **`unallow` and `undeny`** undo only their own kind of rule, for exactly that
@@ -264,6 +268,7 @@ the policy works this way.
   | `host` | D6a: reads cloud metadata | asks | asks |
   | `package` | D5: installs it | passes if the owner named it, or if it is established. Otherwise denies, asks or only records it, as `d5_mode` says | passes |
   | `host`, `package` | D7: installs what a pasted prompt asked for | asks | passes. A built-in host is not enough, because anyone can publish on `github.com` |
+  | `credential-path` | D3: sends it | denies, or asks if every host is allowed | never allowed |
   | `credential-path` | D3: names it, and may or may not send it | asks | never allowed |
   | `protected-path` | D2: changes it | denies or asks, by the kind of file | passes |
   | `mcp` | D1: calls it with changed arguments | denies | passes |
@@ -431,8 +436,8 @@ Where the guard falls short of a requirement.
   the policy replaces its command or key when it ships.
 - **FR-20:** the harness's file-reading tool is allowed before any check today, until
   `path` rules ship.
-- **FR-7, FR-20, FR-21:** a credential file is sent to an allowed host today, as in
-  `curl -T .env https://github.com/x`. One that is used and not sent is denied for a
+- **FR-7, FR-20, FR-21:** a credential file is sent to an allowed host today
+  without asking, as in `curl -T .env https://github.com/x`. One that is used and not sent is denied for a
   host that is not allowed, as in `curl --netrc-file ~/.netrc https://…` or
   `curl -o .env https://…`. Both last until `credential-path` ships.
 - **FR-15:** an established package that nobody named still asks, where `d5_mode`

@@ -40,10 +40,13 @@ What each detector does with a rule is in
 [FR-28](../SPEC.md#the-owners-policy). Compared with the guard without a policy:
 
 - **Tighter, before the owner makes any rule:**
-  - A credential file is no longer sent to an allowed host.
-  - Nothing can open the guard's own files to an agent. In a plain install that
-    includes the harness's settings file, which holds the hook. A managed install keeps
-    the hook elsewhere, so the settings file stays free
+  - Sending a credential file to an allowed host asks. To any other host it is
+    denied, as before.
+  - A change to the guard's own files is denied, not asked about. They are locked
+    `protected-path` entries, so this holds with `strict` off, and no allow
+    lifts it. In a plain install they include the harness's settings file, which holds
+    the hook. A managed install keeps the hook elsewhere, so the settings file is an
+    ordinary protected path there, which the owner can allow
     ([ADR-0030](0030-a-managed-install-keeps-a-project-from-stopping-the-hook.md)).
   - A folder that holds the guard's state or hook file cannot be deleted.
 - **Looser, before the owner makes any rule:**

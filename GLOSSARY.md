@@ -239,11 +239,12 @@ always beats an allow.
 _Avoid_: exemption, grant
 
 **Built-in entry**:
-A resource the guard allows, or denies for good, before the owner has made any rule.
+A resource the guard allows, denies for good or always checks, before the owner has
+made any rule.
 
 **Locked entry**:
 A built-in deny that no command can change, such as the one on the guard's own files.
-It belongs to a resource type like any other entry.
+It belongs to a resource type like any other entry. It does not depend on `strict`.
 
 **Strict**:
 A switch on a resource type. While it is on, every resource of that type that is not
