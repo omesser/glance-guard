@@ -115,6 +115,16 @@ The policy is not built yet. [Known gaps](#known-gaps) says what the guard does
 today, and [ADR-0037](adr/0037-the-owners-policy-is-rules-by-resource-type.md) why
 the policy works this way.
 
+- **FR-29, friendly with no setup:** The defaults are the product: with no rule, no
+  config and every `strict` off, the guard stays out of ordinary work. Rules and
+  `strict` are for an owner who wants something different, and nobody needs them to
+  get started.
+  - These pass without a prompt: reading a web page, changing the project's own code,
+    pushing to its git remotes and installing an established package.
+  - When the guard does stop a call that a rule could settle, it names the one command
+    that settles it, for all of the owner's projects.
+  - With no rule made, a policy change that makes a B-corpus case ask or deny, where
+    it passed before, is a bug.
 - **FR-20, rules by resource type:** A rule allows or denies one resource of one
   resource type:
 
@@ -166,6 +176,12 @@ the policy works this way.
   always wins, whatever the order of the rules or how specific they are: while
   `~/code` is denied, no rule opens `~/code/app`. One denied resource denies the whole
   call.
+
+  | The resource is | `strict` off, the default | `strict` on |
+  |---|---|---|
+  | denied or locked | denied | denied |
+  | allowed | its own checks pass (FR-28) | the same |
+  | neither | the detectors decide: pass, ask or deny | denied, even where no detector would stop it |
 - **FR-23, strict:** `strict` is a switch on a resource type, off by default. While it
   is on, a resource of that type that is not allowed is denied. `d5_mode` and the
   switches of the detectors change neither `strict` nor a rule.
@@ -429,7 +445,7 @@ Each limit is a key in `config.json`, unless the table says otherwise.
 
 Where the guard falls short of a requirement.
 
-- **FR-10, FR-20 to FR-28:** the owner's policy is not built yet. Today
+- **FR-10, FR-20 to FR-29:** the owner's policy is not built yet. Today
   `allow-host`, `allow-write` and `approve-tool --session` allow a host, one exact
   path or one MCP tool, in one project. Nothing can be denied, a built-in host
   cannot be taken off its list, and `allow-write` also opens the guard's own files.

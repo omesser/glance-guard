@@ -18,6 +18,9 @@ every type. The rules are in the spec, under
 - **A few built-in denies are locked**, where lifting one would put more at risk than
   the thing it names: an agent that could change the guard's own files could write
   its own rules. Each new locked entry is a decision of its own.
+- **The default is the friendly one.** With no rule and `strict` off, only what looks
+  risky is stopped. `strict` is for an owner who wants a closed list, so it denies
+  and does not ask: an approved ask saves no rule, and would come back on every call.
 - **The decision is one function of our own** that reads no file, so a policy engine
   could replace it.
 
